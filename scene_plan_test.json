@@ -1,0 +1,47 @@
+{
+    "title": "Golden Chase",
+    "style": "Cinematic natural lighting with warm golden hour tones, shallow depth of field, photorealistic",
+    "main_subject": "A golden retriever",
+    "scenes": [
+        {
+            "scene_number": 1,
+            "duration_seconds": 5,
+            "action": "The golden retriever stands alert in tall green grass, ears perked, eyes locked on a red ball lying ahead, tail beginning to wag as it low crouch signals readiness to pounce.",
+            "visual_description": "Sun-drenched meadow with emerald grass swaying gently in the breeze, scattered wildflowers dotting the landscape, soft morning light filtering through, the bright red ball sitting prominently among the grass a few meters from the dog.",
+            "camera": "Medium shot at eye level with the dog, slow dolly-in toward the subject and ball, rack focus from the dog's face to the red ball in the background.",
+            "image_prompt": "A golden retriever standing attentively in a lush green meadow filled with tall grass and wildflowers, golden morning sunlight bathing the scene, a bright red ball visible in the grass ahead of the dog, shallow depth of field, cinematic composition, photorealistic, 4K"
+        },
+        {
+            "scene_number": 2,
+            "duration_seconds": 5,
+            "action": "The golden retriever sprints forward at full speed across the meadow, legs bounding powerfully through the grass, ears flapping in the wind, tongue lolling out with joyful determination.",
+            "visual_description": "Wide expansive green meadow under a brilliant blue sky with fluffy white clouds, the golden retriever blurred slightly with motion as it races across the frame, grass blades bending and flying upward from its paws, the red ball bouncing ahead on the grass.",
+            "camera": "Low-angle tracking shot moving alongside the dog at ground level, following the action in smooth continuous motion, capturing the speed and energy of the chase.",
+            "image_prompt": "A golden retriever sprinting full speed through a vast green meadow, legs extended mid-stride, ears and fur blowing in the wind, a red ball rolling just ahead, grass spraying upward from paws, dynamic motion blur, low angle perspective, vibrant colors, cinematic wildlife photography style, 4K"
+        },
+        {
+            "scene_number": 3,
+            "duration_seconds": 5,
+            "action": "The golden retriever leaps into the air with all four paws tucked, jaws open wide, catching the red ball mid-flight in a dramatic acrobatic grab.",
+            "visual_description": "The dog suspended in midair against a backdrop of green meadow and blue sky, fur ruffling around the leap, the red ball caught perfectly between its jaws, sunlight creating a rim glow around the dog's golden coat, petals and grass bits swirling in the air.",
+            "camera": "Slow-motion close-up shot, camera tilted slightly upward capturing the apex of the jump, focus sharp on the dog and ball with the background softly blurred.",
+            "image_prompt": "A golden retriever leaping dramatically through the air in slow motion, all paws tucked, jaws clamped around a bright red ball, golden fur glowing in sunlight with rim light outline, green meadow and blue sky background, floating grass and petals, epic action moment, cinematic sports photography style, highly detailed, 4K"
+        },
+        {
+            "scene_number": 4,
+            "duration_seconds": 5,
+            "action": "The golden retriever lands gracefully on all fours with the red ball firmly in its mouth, shakes its body vigorously sending fur and droplets flying, then trots forward proudly with the ball held high.",
+            "visual_description": "Golden hour warmth beginning to settle over the meadow, amber and rose hues painting the sky, the dog's golden coat now lit with rich warm tones, the red ball glistening in its mouth, grass still rippling around its paws.",
+            "camera": "Medium close-up shot tracking the dog at a slight low angle, smooth follow movement as the dog shakes and trots toward the camera, shallow depth of field emphasizing the dog against the warm meadow backdrop.",
+            "image_prompt": "A golden retriever landing after a leap with a red ball in its mouth, shaking its body with fur and water droplets flying, warm golden hour sunlight flooding the green meadow, amber and pink skies in the distance, proud triumphant expression, medium close-up, cinematic warmth, photorealistic, 4K"
+        },
+        {
+            "scene_number": 5,
+            "duration_seconds": 5,
+            "action": "The golden retriever lies contentedly beneath the branches of an ancient oak tree, head resting on its paws beside the red ball, eyes half-closed in peaceful exhaustion as the last rays of sunset paint the sky.",
+            "visual_description": "A large shaded oak tree dominating the frame with dappled light filtering through leaves, the golden retriever curled up in comfortable rest, the red ball nestled beside it, a breathtaking sunset sky of orange purple and gold stretching across the horizon behind, long shadows cast across the tranquil meadow.",
+            "camera": "Wide establishing shot slowly pushing in to a medium shot, settling on a static composition that holds the serene final image, the dog centered beneath the tree canopy with the sunset framing the background.",
+            "image_prompt": "A golden retriever resting peacefully under a large ancient oak tree in a green meadow, head on paws beside a red ball, golden hour sunset with vibrant orange purple and gold sky, dappled shade and warm light on the dog's fur, long gentle shadows, tranquil atmospheric ending shot, cinematic pastoral beauty, photorealistic, 4K"
+        }
+    ]
+}
