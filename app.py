@@ -1,9 +1,7 @@
 import os
-import json
 import random
 import tempfile
 import subprocess
-import urllib.request
 import base64
 import re
 
@@ -26,7 +24,6 @@ st.set_page_config(
 )
 
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
-OLLAMA_URL = "http://localhost:11434"
 WAN_SPACE = "zerogpu-aoti/wan2-2-fp8da-aoti-faster"
 
 st.markdown("""
@@ -173,41 +170,58 @@ if "sidebar_page" not in st.session_state:
     st.session_state.sidebar_page = "Dashboard"
 if "projects" not in st.session_state:
     st.session_state.projects = []
-if "ollama_models" not in st.session_state:
-    st.session_state.ollama_models = []
 
 def navigate(page):
     st.session_state.sidebar_page = page
 
 # ============================================================
-# OLLAMA
+# CLOUDFLARE WORKERS AI TEXT GENERATION
 # ============================================================
 
-def check_ollama():
+def get_cloudflare_credentials():
+    """Read credentials from Streamlit Secrets or local .env."""
     try:
-        response = urllib.request.urlopen(OLLAMA_URL, timeout=3)
-        return response.status == 200
+        account_id = st.secrets.get("CLOUDFLARE_ACCOUNT_ID", "")
+        api_token = st.secrets.get("CLOUDFLARE_API_TOKEN", "")
     except Exception:
-        return False
+        account_id = ""
+        api_token = ""
 
-def get_ollama_models():
-    try:
-        response = urllib.request.urlopen(OLLAMA_URL + "/api/tags", timeout=5)
-        data = json.loads(response.read().decode("utf-8"))
-        return [model["name"] for model in data.get("models", [])]
-    except Exception:
-        return []
+    account_id = account_id or os.getenv("CLOUDFLARE_ACCOUNT_ID")
+    api_token = api_token or os.getenv("CLOUDFLARE_API_TOKEN")
+    if not account_id or not api_token:
+        raise RuntimeError(
+            "Cloudflare credentials are missing. Add CLOUDFLARE_ACCOUNT_ID "
+            "and CLOUDFLARE_API_TOKEN to .env or Streamlit Secrets."
+        )
+    return account_id, api_token
 
-def ollama_generate(model, prompt):
-    payload = {"model": model, "prompt": prompt, "stream": False}
-    request = urllib.request.Request(
-        OLLAMA_URL + "/api/generate",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"}
+
+def cloudflare_generate_text(prompt):
+    """Generate text with Cloudflare Workers AI; works locally and on Streamlit Cloud."""
+    account_id, api_token = get_cloudflare_credentials()
+    model = "@cf/meta/llama-3.1-8b-instruct"
+    url = (
+        f"https://api.cloudflare.com/client/v4/accounts/{account_id}"
+        f"/ai/run/{model}"
     )
-    response = urllib.request.urlopen(request, timeout=300)
-    result = json.loads(response.read().decode("utf-8"))
-    return result.get("response", "")
+    response = requests.post(
+        url,
+        headers={"Authorization": f"Bearer {api_token}", "Content-Type": "application/json"},
+        json={"prompt": prompt, "max_tokens": 700},
+        timeout=120,
+    )
+    try:
+        data = response.json()
+    except ValueError as error:
+        raise RuntimeError(f"Cloudflare returned an unexpected response (HTTP {response.status_code}).") from error
+    if not response.ok or not data.get("success", False):
+        raise RuntimeError(f"Cloudflare Workers AI request failed: {data.get('errors', data)}")
+    result = data.get("result", {})
+    text = result.get("response") or result.get("output")
+    if not text:
+        raise RuntimeError(f"Cloudflare returned no text: {result}")
+    return text
 
 # ============================================================
 # FILE AND FFMPEG HELPERS
@@ -663,20 +677,6 @@ st.sidebar.title("🎬 ClipNova")
 st.sidebar.markdown("### AI Video Studio")
 selected_page = st.sidebar.radio("Navigation", pages, key="sidebar_page")
 
-ollama_connected = check_ollama()
-if ollama_connected:
-    st.sidebar.success("🟢 Ollama Connected")
-    models = get_ollama_models()
-    st.session_state.ollama_models = models
-    if models:
-        st.sidebar.markdown("**Installed Models**")
-        for model in models:
-            st.sidebar.write("• " + model)
-    else:
-        st.sidebar.info("Ollama is running. No models installed.")
-else:
-    st.sidebar.error("🔴 Ollama is not running")
-    st.sidebar.caption("Open Ollama on your computer to connect.")
 st.sidebar.divider()
 st.sidebar.caption("ClipNova AI Video Studio")
 
@@ -710,10 +710,7 @@ if selected_page == "Dashboard":
     st.subheader("System Status")
     c1, c2 = st.columns(2)
     with c1:
-        if ollama_connected:
-            st.success("Ollama is connected")
-        else:
-            st.warning("Ollama is not running")
+        st.success("Cloud AI is available when Cloudflare credentials are configured")
     with c2:
         st.success("FFmpeg is ready")
     st.metric("Created Projects", len(st.session_state.projects))
@@ -724,38 +721,31 @@ if selected_page == "Dashboard":
 
 elif selected_page == "AI Video Generator":
     st.title("🎥 AI Video Generator")
-    st.markdown("Write a prompt and use Ollama to improve your video idea.")
+    st.markdown("Write a prompt and use Cloudflare Workers AI to improve your video idea.")
     prompt = st.text_area(
         "Describe your video",
         placeholder="Example: A cinematic sunset over the mountains with flying birds...",
-        height=150, key="ollama_video_prompt"
+        height=150, key="cloud_video_prompt"
     )
-    duration = st.selectbox("Video Duration", [5, 10, 15, 30, 60], key="ollama_video_duration")
-    available_models = st.session_state.ollama_models
-    if ollama_connected and available_models:
-        selected_model = st.selectbox("Select Ollama Model", available_models)
-        if st.button("✨ Improve Video Prompt", use_container_width=True):
-            if not prompt.strip():
-                st.warning("Enter a video prompt first.")
-            else:
-                enhanced_request = f"""
+    duration = st.selectbox("Video Duration", [5, 10, 15, 30, 60], key="cloud_video_duration")
+    if st.button("✨ Improve Video Prompt", use_container_width=True, key="improve_cloud_video_prompt"):
+        if not prompt.strip():
+            st.warning("Enter a video prompt first.")
+        else:
+            enhanced_request = f"""
 You are a professional cinematic video prompt writer.
 Improve this video idea into a detailed video-generation prompt.
 Include scene description, camera movement, lighting, atmosphere,
 visual style, and subject movement. Keep the output focused on the prompt.
 Original idea: {prompt}
 """
-                try:
-                    with st.spinner("Ollama is improving your prompt..."):
-                        improved_prompt = ollama_generate(selected_model, enhanced_request)
-                    st.text_area("Your enhanced prompt", value=improved_prompt, height=220, key="enhanced_prompt_result")
-                except Exception as error:
-                    st.error("Ollama prompt generation failed.")
-                    st.code(str(error))
-    elif not ollama_connected:
-        st.warning("Start Ollama to use local AI prompt enhancement.")
-    else:
-        st.warning("Ollama is connected, but you haven't installed a model.")
+            try:
+                with st.spinner("Cloudflare AI is improving your prompt..."):
+                    improved_prompt = cloudflare_generate_text(enhanced_request)
+                st.text_area("Your enhanced prompt", value=improved_prompt, height=220, key="enhanced_prompt_result")
+            except Exception as error:
+                st.error("Cloudflare AI prompt generation failed.")
+                st.code(str(error))
 
     st.divider()
     st.subheader("☁️ Generate a Scene Image with Cloud AI")
@@ -1124,6 +1114,6 @@ st.divider()
 st.markdown("""
 <div style="text-align:center; color:#929bb8;">
 🎬 ClipNova AI Video Studio<br>
-Built with Streamlit, Python, FFmpeg and Ollama
+Built with Streamlit, Python, FFmpeg and Cloudflare AI
 </div>
 """, unsafe_allow_html=True)
