@@ -669,8 +669,7 @@ def wan22_generate_video(uploaded_image, prompt, steps=6,
 
 pages = [
     "Dashboard", "AI Video Generator", "Image to Video",
-    "Video Editor", "Wan 2.2 AI Video", "Video Trimmer",
-    "Text Overlay", "Background Music", "My Projects"
+    "Video Editor", "Video Trimmer"
 ]
 
 st.sidebar.title("🎬 ClipNova")
@@ -716,110 +715,117 @@ if selected_page == "Dashboard":
     st.metric("Created Projects", len(st.session_state.projects))
 
 # ============================================================
-# AI VIDEO GENERATOR
+# AI VIDEO GENERATOR — ONE PROMPT WORKFLOW
 # ============================================================
 
 elif selected_page == "AI Video Generator":
-    st.title("🎥 AI Video Generator")
-    st.markdown("Write a prompt and use Cloudflare Workers AI to improve your video idea.")
+    st.title("🎬 Create a video with one prompt")
+    st.markdown(
+        "Describe what you want to see. ClipNova will create a scene image "
+        "with Cloudflare AI and animate it into a video automatically."
+    )
+
     prompt = st.text_area(
-        "Describe your video",
-        placeholder="Example: A cinematic sunset over the mountains with flying birds...",
-        height=150, key="cloud_video_prompt"
+        "What video do you want to create?",
+        placeholder=(
+            "Example: A golden retriever runs through a green meadow, "
+            "chases butterflies, then sits under a tree. Cinematic camera "
+            "movement, natural sunlight and realistic motion."
+        ),
+        height=160,
+        key="one_prompt_video"
     )
-    duration = st.selectbox("Video Duration", [5, 10, 15, 30, 60], key="cloud_video_duration")
-    if st.button("✨ Improve Video Prompt", use_container_width=True, key="improve_cloud_video_prompt"):
+
+    duration = st.select_slider(
+        "Video duration",
+        options=[2, 3, 4, 5],
+        value=5,
+        format_func=lambda value: f"{value} seconds",
+        key="one_prompt_duration"
+    )
+
+    st.caption(
+        "ClipNova automatically creates the starting image and animates it. "
+        "The current Wan 2.2 cloud workflow supports short clips up to 5 seconds."
+    )
+
+    if st.button(
+        "🚀 Generate Video",
+        use_container_width=True,
+        key="one_prompt_generate_button"
+    ):
         if not prompt.strip():
-            st.warning("Enter a video prompt first.")
+            st.warning("Please describe the video you want to create.")
         else:
-            enhanced_request = f"""
-You are a professional cinematic video prompt writer.
-Improve this video idea into a detailed video-generation prompt.
-Include scene description, camera movement, lighting, atmosphere,
-visual style, and subject movement. Keep the output focused on the prompt.
-Original idea: {prompt}
-"""
+            progress = st.progress(0, text="Preparing your video...")
             try:
-                with st.spinner("Cloudflare AI is improving your prompt..."):
-                    improved_prompt = cloudflare_generate_text(enhanced_request)
-                st.text_area("Your enhanced prompt", value=improved_prompt, height=220, key="enhanced_prompt_result")
-            except Exception as error:
-                st.error("Cloudflare AI prompt generation failed.")
-                st.code(str(error))
+                with st.spinner(
+                    "Creating an image and animating it with the cloud video model. "
+                    "This can take several minutes..."
+                ):
+                    progress.progress(15, text="Creating the starting scene...")
+                    image_prompt = (
+                        f"{prompt.strip()}. Create one highly detailed, photorealistic "
+                        "cinematic starting frame for a video. Show the main subject "
+                        "clearly, with a composition suitable for animation. "
+                        "Widescreen 16:9, natural lighting, no text, no captions, "
+                        "no logos, no watermark."
+                    )
+                    generated_image = cloudflare_generate_image(image_prompt)
 
-    st.divider()
-    st.subheader("☁️ Generate a Scene Image with Cloud AI")
-    cloud_prompt = st.text_area(
-        "Image prompt", placeholder="Describe the scene you want to generate...",
-        height=120, key="cloud_image_prompt"
-    )
-    if st.button("🎨 Generate AI Scene Image", use_container_width=True):
-        if not cloud_prompt.strip():
-            st.warning("Enter an image prompt first.")
-        else:
-            try:
-                with st.spinner("Generating your image with Cloudflare AI..."):
-                    generated_image = cloudflare_generate_image(cloud_prompt.strip())
-                st.session_state["clipnova_cloud_image"] = generated_image
-                st.session_state["clipnova_cloud_image_prompt"] = cloud_prompt.strip()
-                st.success("Image generated successfully!")
-            except Exception as error:
-                st.error("Cloud AI image generation failed.")
-                st.code(str(error))
-    if st.session_state.get("clipnova_cloud_image"):
-        st.image(st.session_state["clipnova_cloud_image"], caption=st.session_state.get("clipnova_cloud_image_prompt", "Generated scene"), use_container_width=True)
-        st.download_button("⬇️ Download Generated Image", data=st.session_state["clipnova_cloud_image"], file_name="clipnova_ai_scene.png", mime="image/png", use_container_width=True)
+                    progress.progress(45, text="Sending the scene to the video model...")
+                    image_upload = CloudImageUpload(
+                        "clipnova_start_frame.png",
+                        generated_image
+                    )
+                    motion_prompt = (
+                        f"{prompt.strip()} "
+                        "Animate the subject with clear, natural, continuous movement. "
+                        "Keep the subject's appearance and the scene consistent. "
+                        "Use realistic physics and smooth cinematic camera movement. "
+                        "Avoid frozen subjects, flicker, morphing, and sudden scene changes."
+                    )
 
-    st.divider()
-    st.subheader("🎬 Create a Complete Video from One Prompt")
-    st.caption("Generate several cloud AI scenes, animate them as a slideshow, and optionally add music.")
-    story_prompt = st.text_area(
-        "Video story / idea",
-        placeholder="Example: A tiny astronaut explores a colorful alien planet...",
-        height=110, key="cloud_story_prompt"
-    )
-    pc1, pc2, pc3 = st.columns(3)
-    with pc1:
-        scene_count = st.selectbox("Number of scenes", [2, 3, 4, 5], index=1, key="cloud_scene_count")
-    with pc2:
-        story_duration = st.selectbox("Video duration (seconds)", [10, 15, 20, 30], index=1, key="cloud_story_duration")
-    with pc3:
-        story_resolution_label = st.selectbox("Resolution", ["720p", "1080p"], key="cloud_story_resolution")
-    story_motion = st.selectbox("Scene motion", ["Random", "Zoom In", "Zoom Out", "Pan Left", "Pan Right"], key="cloud_story_motion")
-    soundtrack = st.file_uploader("Optional background music", type=["mp3", "wav", "m4a", "aac", "ogg"], key="cloud_story_music")
-    if st.button("🚀 Generate Complete AI Video", use_container_width=True, key="generate_cloud_story_video"):
-        if not story_prompt.strip():
-            st.warning("Enter a video idea first.")
-        else:
-            resolution = (1280, 720) if story_resolution_label == "720p" else (1920, 1080)
-            progress = st.progress(0, text="Preparing scene prompts...")
-            try:
-                with st.spinner(f"Generating {scene_count} AI scenes and assembling your video..."):
-                    scene_prompts = generate_prompt_scenes(story_prompt.strip(), scene_count)
-                    scene_uploads = []
-                    for scene_index, scene_prompt in enumerate(scene_prompts):
-                        progress.progress((scene_index + 1) / (scene_count + 1), text=f"Generating scene {scene_index + 1}/{scene_count}...")
-                        scene_bytes = cloudflare_generate_image(scene_prompt)
-                        scene_uploads.append(CloudImageUpload(f"scene_{scene_index + 1}.png", scene_bytes))
-                    progress.progress(0.9, text="Assembling video...")
-                    final_video = create_slideshow(scene_uploads, story_duration, resolution, music_file=soundtrack, motion_effect=story_motion)
-                progress.progress(1.0, text="Video finished!")
-                st.session_state["clipnova_prompt_video"] = final_video
-                st.session_state["clipnova_prompt_video_scenes"] = [x.getvalue() for x in scene_uploads]
-                save_project("AI Prompt Video", final_video, "Cloud AI Prompt Video")
+                    video_bytes, returned_seed = wan22_generate_video(
+                        uploaded_image=image_upload,
+                        prompt=motion_prompt,
+                        steps=6,
+                        duration_seconds=float(duration),
+                        negative_prompt=(
+                            "blurry, distorted, flickering, frozen subject, "
+                            "morphing, duplicate objects, text, watermark"
+                        ),
+                        seed=42,
+                        randomize_seed=True
+                    )
+
+                progress.progress(100, text="Your video is ready!")
+                st.session_state["clipnova_one_prompt_video"] = video_bytes
+                st.session_state["clipnova_one_prompt_seed"] = returned_seed
+                save_project("AI Video from One Prompt", video_bytes, "AI Video Generator")
                 st.success("Your video was generated successfully!")
+
             except Exception as error:
-                st.error("Video generation failed. Check your Cloudflare API limit, network, or FFmpeg.")
+                st.error(
+                    "Video generation did not complete. The image service or "
+                    "public Wan 2.2 cloud service may be busy or unavailable."
+                )
                 st.code(str(error))
             finally:
                 progress.empty()
-    if st.session_state.get("clipnova_prompt_video"):
-        st.subheader("🎉 Your Generated Video")
-        st.video(st.session_state["clipnova_prompt_video"])
-        st.download_button("⬇️ Download Final MP4", data=st.session_state["clipnova_prompt_video"], file_name="clipnova_ai_story_video.mp4", mime="video/mp4", use_container_width=True, key="download_cloud_story_video")
-        with st.expander("View generated scene images"):
-            for scene_number, scene_bytes in enumerate(st.session_state.get("clipnova_prompt_video_scenes", []), start=1):
-                st.image(scene_bytes, caption=f"Scene {scene_number}", use_container_width=True)
+
+    if st.session_state.get("clipnova_one_prompt_video"):
+        st.divider()
+        st.subheader("🎉 Your generated video")
+        st.video(st.session_state["clipnova_one_prompt_video"])
+        st.download_button(
+            "⬇️ Download MP4",
+            data=st.session_state["clipnova_one_prompt_video"],
+            file_name="clipnova_ai_video.mp4",
+            mime="video/mp4",
+            use_container_width=True,
+            key="download_one_prompt_video"
+        )
 
 # ============================================================
 # IMAGE TO VIDEO SLIDESHOW
